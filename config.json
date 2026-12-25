@@ -1,0 +1,13 @@
+{
+  "duration_s": 900,
+  "seeds": [1, 2, 3, 4, 5],
+  "signal": {"min_green": 10, "max_green": 60, "yellow": 3, "all_red": 2},
+  "fixed_time": {"green": 30},
+  "rule_based": {"threshold": 2},
+  "demand_veh_per_hour_per_entry": {
+    "low":    {"ns": 150, "ew": 150},
+    "medium": {"ns": 350, "ew": 350},
+    "high":   {"ns": 550, "ew": 550},
+    "uneven": {"ns": 150, "ew": 650}
+  }
+}
