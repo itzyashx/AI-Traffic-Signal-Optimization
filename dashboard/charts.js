@@ -318,10 +318,79 @@
     ctx.fillText('■ Throughput (/h, higher better)', w - padR, 2);
   }
 
+  function drawConfusionMatrix(canvas, matrix, labels, isDay) {
+    const s = setupCanvas(canvas);
+    if (!s || !matrix || !labels) return;
+    const { ctx, w, h } = s;
+
+    const n = labels.length;
+    const padL = 78;
+    const padT = 16;
+    const padR = 14;
+    const padB = 34;
+    const cw = Math.max(80, w - padL - padR);
+    const ch = Math.max(80, h - padT - padB);
+    const cellW = cw / n;
+    const cellH = ch / n;
+
+    let maxVal = 1;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (matrix[i][j] > maxVal) maxVal = matrix[i][j];
+      }
+    }
+
+    for (let i = 0; i < n; i++) {
+      // Y label
+      ctx.fillStyle = isDay ? '#334155' : '#cbd5e1';
+      ctx.font = '700 9.5px "JetBrains Mono", Consolas, monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labels[i], padL - 8, padT + i * cellH + cellH * 0.5);
+
+      for (let j = 0; j < n; j++) {
+        const val = matrix[i][j];
+        const ratio = maxVal > 0 ? val / maxVal : 0;
+        const x = padL + j * cellW;
+        const y = padT + i * cellH;
+
+        // Slate -> Teal heatmap color
+        const rCol = Math.round(19 + (20 - 19) * ratio + (ratio > 0.6 ? (ratio - 0.6) * 140 : 0));
+        const gCol = Math.round((isDay ? 232 : 34) + (184 - (isDay ? 232 : 34)) * ratio);
+        const bCol = Math.round((isDay ? 240 : 56) + (166 - (isDay ? 240 : 56)) * ratio);
+
+        ctx.fillStyle = `rgb(${rCol},${gCol},${bCol})`;
+        ctx.fillRect(x + 1.5, y + 1.5, cellW - 3, cellH - 3);
+        ctx.strokeStyle = isDay ? 'rgba(15,23,42,0.1)' : 'rgba(148,163,184,0.16)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 1.5, y + 1.5, cellW - 3, cellH - 3);
+
+        ctx.fillStyle = ratio > 0.52 ? '#042f2e' : (isDay ? '#0f172a' : '#f1f5f9');
+        ctx.font = '800 10.5px "JetBrains Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(val), x + cellW * 0.5, y + cellH * 0.5);
+      }
+    }
+
+    // X labels
+    for (let j = 0; j < n; j++) {
+      ctx.fillStyle = isDay ? '#334155' : '#cbd5e1';
+      ctx.font = '700 9px "JetBrains Mono", Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(labels[j].slice(0, 6), padL + j * cellW + cellW * 0.5, padT + ch + 6);
+    }
+    ctx.fillStyle = '#14b8a6';
+    ctx.font = '700 9px "Inter", sans-serif';
+    ctx.fillText('Predicted Class', padL + cw * 0.5, h - 13);
+  }
+
   TM.Charts = {
     drawDemandChart,
     drawTelemetrySparkline,
     drawPressureBars,
     drawBenchmarkChart,
+    drawConfusionMatrix,
   };
 })(window);

@@ -13,8 +13,10 @@ This repository combines:
 ```text
 AI-Traffic-Signal-Optimization-/
 ├── controllers/          # SUMO fixed-time, rule-based & safety layer
+├── evaluation/           # Runnable confusion matrix, accuracy & summary graph generator
+│   └── confusion_matrix.py
 ├── experiments/          # 5-seed paired evaluation & t-test scripts
-├── results/              # Verified Stage 1 CSV reports & matplotlib PNG plots
+├── results/              # Verified Stage 1 CSV reports, confusion matrix SVGs & PNG plots
 ├── simulation/           # SUMO 2×2 grid, TraCI environment & traffic generator
 ├── tests/                # Core pytest unit tests
 ├── dashboard/            # Interactive web digital twin (zero dependencies)
@@ -50,6 +52,31 @@ No extra packages or build step required.
 - **1-Arm Priority Batch Queue (Default) & 2-Phase `NS/EW` Toggle:** Scores waiting approaches (`N / E / S / W`) by weighted traffic, clears **one green arm at a time** through the batch with `3 s` yellow + `2 s` all-red clearances, then creates the next batch from live traffic.
 - **`YOLOv8s` Perception Noise Overlay:** Per-class recall sliders with bounding boxes and dashed red `MISS` boxes for dropped detections.
 - **XAI & Demo Tools:** Click any junction (`J1`–`J4`) for live batch score breakdown & manual arm advance; hover any vehicle for live telemetry; trigger Emergency Ambulances, Bus Convoys, or Rush Surge; run **Compare All 6** paired benchmark and export CSV telemetry.
+
+---
+
+## Quick Start — Confusion Matrix, Accuracy & Graphs (`evaluation/`)
+
+Anyone can run [evaluation/confusion_matrix.py](evaluation/confusion_matrix.py) with **zero extra installs** (automatically emits high-DPI `.png` too if `matplotlib` is installed):
+
+```powershell
+# 1. Zero-setup simulated recall audit + real Stage 1 SUMO summary graph
+python evaluation/confusion_matrix.py
+
+# 2. Real Traffic.csv regime classifier (Train Date<24 / Test Date>=24)
+python evaluation/confusion_matrix.py --mode traffic-csv --csv Traffic.csv
+
+# 3. Real YOLOv8s evaluation on COCO val2017 (requires: pip install ultralytics)
+python evaluation/confusion_matrix.py --mode yolo --images val2017 --labels labels/val2017
+```
+
+Prints the full **5×5 Confusion Matrix, Accuracy, Precision, Recall, and F1-Score** in the terminal and saves:
+- `results/graphs/cm_counts.svg` & `results/graphs/cm_normalised.svg`
+- `results/graphs/rule_vs_fixed_summary.svg` *(plotted from real Stage 1 SUMO `results/reports/rule_vs_fixed.csv`)*
+- `results/csv/vision_metrics.json` & `results/csv/vision_classification_report.csv`
+
+![Confusion Matrix Normalised](results/graphs/cm_normalised.svg)
+![Stage 1 SUMO Rule-Based vs Fixed-Time Improvement](results/graphs/rule_vs_fixed_summary.svg)
 
 ---
 

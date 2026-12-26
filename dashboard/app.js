@@ -561,8 +561,44 @@
         </thead>
         <tbody>${recallRows}</tbody>
       </table>
+
+      <h3 style="margin:16px 0 6px 0;font-size:12.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--accent-teal);">Live 5×5 Confusion Matrix (Simulated Recall Audit)</h3>
+      <div id="liveCmSummary" style="font-family:var(--font-mono);font-size:11px;margin-bottom:8px;padding:7px 10px;border-radius:8px;background:rgba(20,184,166,0.08);border:1px solid rgba(20,184,166,0.22);"></div>
+      <div style="height:210px;border:1px solid var(--border);border-radius:10px;padding:6px;background:rgba(15,23,42,0.35);">
+        <canvas id="liveCmCanvas"></canvas>
+      </div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">
+        Generated live from the active simulation's recall filter (NOT COCO val2017). Run <code>python evaluation/confusion_matrix.py</code> (or <code>--mode yolo</code> / <code>--mode traffic-csv</code>) for standalone reports.
+      </div>
+
+      <h3 style="margin:16px 0 6px 0;font-size:12.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--accent-teal);">Stage 1 Verified SUMO Graphs (<code>results/graphs/</code>)</h3>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+        <img src="../results/graphs/rule_vs_fixed_summary.svg" alt="Rule vs Fixed Summary" style="width:100%;border-radius:8px;border:1px solid var(--border);" onerror="this.style.display='none'"/>
+        <img src="../results/graphs/cm_normalised.svg" alt="Confusion Matrix Normalised" style="width:100%;border-radius:8px;border:1px solid var(--border);" onerror="this.style.display='none'"/>
+        <img src="../results/graphs/avg_waiting_time_s.png" alt="Avg Waiting Time" style="width:100%;border-radius:8px;border:1px solid var(--border);background:#fff;" onerror="this.style.display='none'"/>
+        <img src="../results/graphs/avg_queue_veh.png" alt="Avg Queue Length" style="width:100%;border-radius:8px;border:1px solid var(--border);background:#fff;" onerror="this.style.display='none'"/>
+      </div>
     `;
     $('projectModal').classList.add('open');
+
+    // Compute & render live 5x5 confusion matrix from sim.visionAudit
+    const cmLabels = ['car', 'bike', 'bus', 'truck', 'bg'];
+    const mat = Array.from({ length: 5 }, () => [0, 0, 0, 0, 0]);
+    let tot = 0, correct = 0;
+    ['car', 'bike', 'bus', 'truck'].forEach((t, i) => {
+      const aud = sim.visionAudit[t];
+      const tp = aud.detected;
+      const fn = Math.max(0, aud.actual - aud.detected);
+      mat[i][i] = tp;
+      mat[i][4] = fn;
+      tot += tp + fn;
+      correct += tp;
+    });
+    const acc = tot > 0 ? (correct / tot) * 100 : 100;
+    $('liveCmSummary').innerHTML = `<strong>Live Frame Accuracy: ${acc.toFixed(1)}%</strong> &nbsp;·&nbsp; Detected (TP): <strong>${correct}</strong> &nbsp;·&nbsp; Missed (FN): <strong>${tot - correct}</strong> &nbsp;·&nbsp; Total Vehicles: <strong>${tot}</strong>`;
+    if (Charts.drawConfusionMatrix) {
+      Charts.drawConfusionMatrix($('liveCmCanvas'), mat, cmLabels, renderer.theme === 'day');
+    }
   }
 
   // ---- Export Live Telemetry CSV ----

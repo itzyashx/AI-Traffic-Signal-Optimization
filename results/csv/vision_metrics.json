@@ -1,0 +1,106 @@
+{
+  "mode": "audit",
+  "note": "Simulated Recall Audit (matches dashboard sliders; NOT COCO val2017)",
+  "total_samples": 1153,
+  "overall_accuracy": 0.869,
+  "foreground_accuracy": 0.869,
+  "macro_precision": 0.9613,
+  "macro_recall": 0.8882,
+  "macro_f1": 0.9216,
+  "per_class": [
+    {
+      "class": "car",
+      "tp": 460,
+      "fp": 12,
+      "fn": 40,
+      "support": 500,
+      "precision": 0.9746,
+      "recall": 0.92,
+      "f1": 0.9465
+    },
+    {
+      "class": "motorcycle",
+      "tp": 195,
+      "fp": 4,
+      "fn": 55,
+      "support": 250,
+      "precision": 0.9799,
+      "recall": 0.78,
+      "f1": 0.8686
+    },
+    {
+      "class": "bus",
+      "tp": 165,
+      "fp": 10,
+      "fn": 10,
+      "support": 175,
+      "precision": 0.9429,
+      "recall": 0.9429,
+      "f1": 0.9429
+    },
+    {
+      "class": "truck",
+      "tp": 182,
+      "fp": 10,
+      "fn": 18,
+      "support": 200,
+      "precision": 0.9479,
+      "recall": 0.91,
+      "f1": 0.9286
+    },
+    {
+      "class": "background",
+      "tp": 0,
+      "fp": 115,
+      "fn": 28,
+      "support": 28,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    }
+  ],
+  "labels": [
+    "car",
+    "motorcycle",
+    "bus",
+    "truck",
+    "background"
+  ],
+  "matrix": [
+    [
+      460,
+      0,
+      0,
+      0,
+      40
+    ],
+    [
+      0,
+      195,
+      0,
+      0,
+      55
+    ],
+    [
+      0,
+      0,
+      165,
+      5,
+      5
+    ],
+    [
+      0,
+      0,
+      3,
+      182,
+      15
+    ],
+    [
+      12,
+      4,
+      7,
+      5,
+      0
+    ]
+  ]
+}
