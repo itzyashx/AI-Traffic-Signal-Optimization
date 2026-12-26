@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrafficMARL Digital Twin — Adaptive Signal Optimization (SoAI-197)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== TOP COMMAND BAR ==================== -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="2" width="10" height="20" rx="4"/>
+            <circle cx="12" cy="7" r="1.5" fill="#fb7185" stroke="none"/>
+            <circle cx="12" cy="12" r="1.5" fill="#fbbf24" stroke="none"/>
+            <circle cx="12" cy="17" r="1.5" fill="#4ade80" stroke="none"/>
+          </svg>
+        </div>
+        <div class="brand-title-wrap">
+          <div class="brand-title">
+            TrafficMARL Digital Twin
+            <span class="project-chip">SoAI-197</span>
+          </div>
+          <div class="brand-sub">Multi-Agent RL Adaptive Traffic Signal Optimization · Dataset Replay &amp; PCU Weightage Engine</div>
+        </div>
+      </div>
+
+      <div class="topbar-metrics">
+        <div id="trafficStatusBanner" class="status-banner status-normal" title="Live network congestion status">
+          <span class="pulse-dot"></span>
+          <span id="trafficStatusText">NORMAL · MODERATE</span>
+        </div>
+
+        <div class="clock-pill" title="Current Traffic.csv 15-minute interval">
+          <span id="datasetClock">Day 24 · 08:30 AM</span>
+          <span id="datasetSplitTag" class="split-tag split-eval">EVAL</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnProjectInfo" class="btn" title="View Project SoAI-197 Architecture & Live Dataset Summary">
+          📊 Report
+        </button>
+        <button id="btnBenchmark" class="btn btn-primary" title="Run all 6 controllers on the current dataset interval">
+          ⚡ Compare All 6
+        </button>
+        <button id="btnTheme" class="btn" title="Toggle Dark Command Center / Daylight City">
+          ☀ Day
+        </button>
+        <button id="btnExportCsv" class="btn" title="Export live telemetry CSV">
+          ↓ Export
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="workspace">
+      <!-- LEFT CONTROL PANEL -->
+      <aside class="side-panel">
+        <div class="panel-scroll">
+          <!-- Dataset Source & Loader -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>Dataset Source</span>
+              <span id="datasetRowCount" class="hint-badge">2,976 rows</span>
+            </h3>
+            <div class="btn-row">
+              <button id="btnUploadCsv" class="btn btn-primary btn-sm">📂 Load Traffic.csv</button>
+              <button id="btnResetDataset" class="btn btn-sm">↻ Sample Profile</button>
+            </div>
+            <input id="csvFileInput" type="file" accept=".csv,text/csv" hidden />
+            <div class="dataset-meta-bar">
+              <span id="datasetName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Calibrated Traffic.csv</span>
+              <span id="datasetRowTotal" style="font-family:var(--font-mono);font-weight:700;">—</span>
+            </div>
+
+            <div style="margin-top:8px;">
+              <div style="font-size:9.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:4px;">Jump to Traffic Regime</div>
+              <div class="btn-row-4">
+                <button class="regime-btn" data-regime="low">Low</button>
+                <button class="regime-btn active" data-regime="normal">Norm</button>
+                <button class="regime-btn" data-regime="high">High</button>
+                <button class="regime-btn" data-regime="heavy">Heavy</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Vehicle Weightage (PCU Scores) -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>Vehicle Weightage (PCU)</span>
+              <button id="btnResetWeights" class="btn btn-sm" style="padding:1px 6px;font-size:9.5px;">Reset</button>
+            </h3>
+            <div id="weightageList"></div>
+            <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;">
+              <span style="color:var(--text-secondary);">Active Road Weight</span>
+              <strong id="totalRoadWeight" style="color:var(--accent-teal);">0.0 PCU</strong>
+            </div>
+          </section>
+
+          <!-- Signal Controller Selector -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>Signal Mode &amp; Controller</span>
+              <span class="hint-badge">8s / 3s / 2s</span>
+            </h3>
+            <div class="btn-row" style="margin-bottom:7px;">
+              <button id="btnMode4p" class="btn btn-primary btn-sm" title="Strictly 1 direction open at a time using Priority Batch Queue">1-Arm Batch</button>
+              <button id="btnMode2p" class="btn btn-sm" title="Opposing pair NS/EW open together (SoAI-197 SUMO baseline)">2-Phase NS/EW</button>
+            </div>
+            <div id="controllerList" class="controller-list"></div>
+          </section>
+
+          <!-- Visual Layers & Incident Triggers -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>Graphics &amp; Overlays</span>
+            </h3>
+            <div class="toggle-row">
+              <span>Weightage Badges on Vehicles</span>
+              <label class="toggle"><input type="checkbox" id="chkWeights" checked /><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <span>YOLOv8s Bounding Boxes</span>
+              <label class="toggle"><input type="checkbox" id="chkYolo" checked /><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <span>1-Hop MAPPO Fiber Links</span>
+              <label class="toggle"><input type="checkbox" id="chkLinks" checked /><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <span>Approach Heat Strips</span>
+              <label class="toggle"><input type="checkbox" id="chkHeat" checked /><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <span>Auto Day/Night (CSV Clock)</span>
+              <label class="toggle"><input type="checkbox" id="chkAutoDay" /><span class="toggle-slider"></span></label>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- CENTER INTERSECTION DIGITAL TWIN STAGE -->
+      <section class="stage-wrap">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- Floating Top Telemetry Strip -->
+        <div class="stage-hud-top">
+          <div class="hud-pill-row">
+            <div class="hud-stat">
+              <div class="hud-stat-label">Active Vehicles</div>
+              <div id="hudActive" class="hud-stat-val">0</div>
+            </div>
+            <div class="hud-stat">
+              <div class="hud-stat-label">Halted Queue</div>
+              <div id="hudQueue" class="hud-stat-val" style="color:var(--accent-sky);">0</div>
+            </div>
+            <div class="hud-stat">
+              <div class="hud-stat-label">Weighted Queue</div>
+              <div id="hudWeightedQueue" class="hud-stat-val" style="color:var(--accent-teal);">0.0</div>
+            </div>
+            <div class="hud-stat">
+              <div class="hud-stat-label">Avg Wait</div>
+              <div id="hudWait" class="hud-stat-val" style="color:var(--accent-amber);">0.0s</div>
+            </div>
+            <div class="hud-stat">
+              <div class="hud-stat-label">Throughput</div>
+              <div id="hudThroughput" class="hud-stat-val" style="color:var(--accent-emerald);">0/h</div>
+            </div>
+          </div>
+
+          <div class="hud-pill-row">
+            <button id="btnPlayPause" class="btn btn-primary btn-sm">⏸ Pause</button>
+            <button id="btnStep5s" class="btn btn-sm" title="Advance simulation +5 seconds">+5s</button>
+            <button id="btnResetSim" class="btn btn-sm" title="Restart current 15-min interval">↻ Reset</button>
+            <select id="speedSelect" class="btn btn-sm" aria-label="Simulation speed" style="padding:4px 6px;">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+              <option value="8">8×</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Bottom Legend Pill -->
+        <div class="hud-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#22c55e;"></span>Bike</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#38bdf8;"></span>Car</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#a78bfa;"></span>Truck</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Bus</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f43f5e;"></span>Emergency</span>
+        </div>
+
+        <div id="activeControllerBadge" class="stage-badge-right">
+          ● MAPPO (Vision) · 1-Arm Batch
+        </div>
+
+        <!-- Floating Vehicle Hover Tooltip -->
+        <div id="vehTooltip" class="veh-tooltip" hidden></div>
+
+        <!-- Floating Click-to-Inspect Junction XAI Drawer -->
+        <div id="junctionInspector" class="junction-inspector" hidden>
+          <div class="ji-head">
+            <div>
+              <strong id="jiTitle">Junction J1</strong>
+              <span id="jiSub" class="ji-sub">Batch #1 · 1-Arm Priority</span>
+            </div>
+            <button id="btnCloseJi" class="btn btn-sm" style="padding:1px 6px;">✕</button>
+          </div>
+          <div id="jiBody"></div>
+          <div class="ji-foot">
+            <button id="btnForceNextArm" class="btn btn-primary btn-sm" style="width:100%;">⏭ Advance to Next Arm</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT TELEMETRY PANEL -->
+      <aside class="side-panel">
+        <div class="panel-scroll">
+          <!-- Stress-Test Surge Triggers -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>Live Scenario Triggers</span>
+              <span class="hint-badge">Interactive</span>
+            </h3>
+            <div class="btn-row-3">
+              <button id="btnEmergency" class="btn btn-danger btn-sm" title="Dispatch emergency ambulances (weight 5.0)">🚑 Emg</button>
+              <button id="btnBusConvoy" class="btn btn-amber btn-sm" title="Dispatch 4 priority transit buses">🚌 Buses</button>
+              <button id="btnSurge" class="btn btn-sm" title="Trigger sudden rush surge">⚡ Surge</button>
+            </div>
+          </section>
+
+          <!-- 4-Junction Signal Monitor -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>Priority Batch Queue (2×2)</span>
+              <span id="simClockBadge" class="hint-badge">00:00 / 15:00</span>
+            </h3>
+            <div id="junctionGrid" class="junction-grid"></div>
+          </section>
+
+          <!-- Performance & Dataset Comparison KPIs -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>Episode Telemetry</span>
+              <span id="rewardBadge" class="hint-badge">R: 0.00</span>
+            </h3>
+            <div class="kpi-mini-grid">
+              <div class="kpi-mini">
+                <div class="kpi-mini-label">Mean Travel</div>
+                <div id="kpiTravel" class="kpi-mini-val">0.0s</div>
+              </div>
+              <div class="kpi-mini">
+                <div class="kpi-mini-label">Completed</div>
+                <div id="kpiCompleted" class="kpi-mini-val" style="color:var(--accent-emerald);">0</div>
+              </div>
+              <div class="kpi-mini">
+                <div class="kpi-mini-label">Bus Wait Sum</div>
+                <div id="kpiBusWait" class="kpi-mini-val" style="color:var(--accent-amber);">0s</div>
+              </div>
+              <div class="kpi-mini">
+                <div class="kpi-mini-label">Signal Switches</div>
+                <div id="kpiSwitches" class="kpi-mini-val" style="color:var(--accent-violet);">0</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- YOLOv8s Vision Recall Audit -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>YOLOv8s Recall Calibration</span>
+              <span id="yoloOverallRecall" class="hint-badge">Det: 100%</span>
+            </h3>
+            <div id="recallList"></div>
+            <div style="font-size:9.5px;color:var(--text-muted);margin-top:4px;line-height:1.35;">
+              Vision mode applies Bernoulli dropout per class matching COCO <code>val2017</code> recall. Dashed red boxes on canvas show missed detections.
+            </div>
+          </section>
+
+          <!-- Current Dataset Row Counts -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>Active CSV Interval</span>
+              <span id="rowRegimeBadge" class="hint-badge">normal</span>
+            </h3>
+            <div id="datasetRowBreakdown" style="font-family:var(--font-mono);font-size:10.5px;display:grid;grid-template-columns:1fr 1fr;gap:4px;"></div>
+          </section>
+
+          <!-- Explainable AI (XAI) Live Decision Feed -->
+          <section class="section-card">
+            <h3 class="section-title">
+              <span>AI Decision Log (XAI)</span>
+              <span class="hint-badge">Live</span>
+            </h3>
+            <div id="decisionLog" class="decision-log"></div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ==================== BOTTOM TELEMETRY DOCK ==================== -->
+    <footer class="bottom-dock">
+      <div class="dock-card">
+        <div class="dock-head">
+          <span>24-Hour Dataset Demand Curve (Click/Scrub 2,976 Intervals)</span>
+          <div class="scrubber-controls" style="width:48%;">
+            <button id="btnPrevRow" class="btn btn-sm" style="padding:1px 6px;">‹</button>
+            <input id="datasetScrubber" class="scrubber-range" type="range" min="0" max="2975" value="2242" />
+            <button id="btnNextRow" class="btn btn-sm" style="padding:1px 6px;">›</button>
+          </div>
+        </div>
+        <div class="dock-canvas-wrap">
+          <canvas id="demandChart"></canvas>
+        </div>
+      </div>
+
+      <div class="dock-card">
+        <div class="dock-head">
+          <span>Live Weighted Queue &amp; Delay</span>
+          <span style="font-family:var(--font-mono);font-size:9px;">
+            <span style="color:#14b8a6;">■ WtQueue</span> &nbsp;<span style="color:#f59e0b;">■ Wait(s)</span> &nbsp;<span style="color:#38bdf8;">■ Halted</span>
+          </span>
+        </div>
+        <div class="dock-canvas-wrap">
+          <canvas id="telemetryChart"></canvas>
+        </div>
+      </div>
+
+      <div class="dock-card">
+        <div class="dock-head">
+          <span id="pressureChartTitle">Weighted Load by Arm (N/E/S/W)</span>
+          <span id="pressureChartLegend" style="font-family:var(--font-mono);font-size:8.8px;">
+            <span style="color:#22c55e;">■N</span> <span style="color:#38bdf8;">■E</span> <span style="color:#f59e0b;">■S</span> <span style="color:#a78bfa;">■W</span>
+          </span>
+        </div>
+        <div class="dock-canvas-wrap">
+          <canvas id="pressureChart"></canvas>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Drag & Drop CSV Overlay -->
+  <div id="csvDropzone" class="csv-dropzone-overlay">
+    <div class="csv-dropzone-box">
+      <div style="font-size:38px;margin-bottom:8px;">📊</div>
+      <h2 style="margin:0 0 6px 0;">Drop your <code>Traffic.csv</code> here</h2>
+      <p style="margin:0;color:var(--text-secondary);">Auto-maps CarCount, BikeCount, BusCount, TruckCount, Total &amp; Traffic Situation</p>
+    </div>
+  </div>
+
+  <!-- Benchmark Comparison Modal -->
+  <div id="benchModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="benchTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="benchTitle">Paired 6-Controller Benchmark (Active Dataset Interval)</h2>
+          <div id="benchSubtitle" style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;"></div>
+        </div>
+        <button id="btnCloseBench" class="btn btn-sm">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div id="benchContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project Architecture & Dataset Analytics Modal -->
+  <div id="projectModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="projectModalTitle">Project SoAI-197 — System Architecture &amp; Dataset Analytics</h2>
+          <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">Galgotias University · Yash Raj &amp; Abhishek Pal · Guide: Mr. Rishabh</div>
+        </div>
+        <button id="btnCloseProject" class="btn btn-sm">✕ Close</button>
+      </div>
+      <div class="modal-body" id="projectModalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Zero-dependency Scripts (Works offline on file:// AND via HTTP server) -->
+  <script src="dataset.js"></script>
+  <script src="simulation.js"></script>
+  <script src="renderer.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
